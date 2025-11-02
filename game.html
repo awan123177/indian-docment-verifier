@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer Survival Game</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Arial', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    #gameContainer {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      padding: 20px;
+      max-width: 900px;
+    }
+
+    h1 {
+      text-align: center;
+      color: #667eea;
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+
+    #gameCanvas {
+      border: 3px solid #667eea;
+      border-radius: 10px;
+      display: block;
+      margin: 0 auto;
+      background: #f0f4f8;
+      cursor: crosshair;
+    }
+
+    #stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 15px;
+    }
+
+    .stat {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      padding: 12px;
+      border-radius: 8px;
+      color: white;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+      margin-bottom: 5px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .stat-bar {
+      background: rgba(255, 255, 255, 0.3);
+      height: 8px;
+      border-radius: 4px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .stat-bar-fill {
+      height: 100%;
+      background: white;
+      transition: width 0.3s ease;
+    }
+
+    #shop {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 30px;
+      border-radius: 15px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 1000;
+      min-width: 400px;
+    }
+
+    #shop.active {
+      display: block;
+    }
+
+    #shop h2 {
+      color: #667eea;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px;
+      margin-bottom: 10px;
+      background: #f0f4f8;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .shop-item:hover {
+      background: #e0e7ef;
+      transform: translateX(5px);
+    }
+
+    .shop-item-name {
+      font-weight: bold;
+      color: #333;
+    }
+
+    .shop-item-price {
+      color: #FFD93D;
+      font-weight: bold;
+    }
+
+    #controls {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f0f4f8;
+      border-radius: 8px;
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+    }
+
+    #playerCount {
+      text-align: center;
+      margin-top: 10px;
+      color: #667eea;
+      font-weight: bold;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 999;
+    }
+
+    .overlay.active {
+      display: block;
+    }
+
+    #closeShop {
+      width: 100%;
+      padding: 12px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+      transition: background 0.3s ease;
+    }
+
+    #closeShop:hover {
+      background: #764ba2;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <h1>🎮 Multiplayer Survival Game</h1>
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    
+    <div id="stats">
+      <div class="stat">
+        <div class="stat-label">❤️ HEALTH</div>
+        <div class="stat-value" id="healthValue">100</div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill" id="healthBar" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">🍖 HUNGER</div>
+        <div class="stat-value" id="hungerValue">100</div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill" id="hungerBar" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">💧 THIRST</div>
+        <div class="stat-value" id="thirstValue">100</div>
+        <div class="stat-bar">
+          <div class="stat-bar-fill" id="thirstBar" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">💰 CREDITS</div>
+        <div class="stat-value" id="creditsValue">50</div>
+      </div>
+    </div>
+
+    <div id="playerCount">Players Online: 1</div>
+
+    <div id="controls">
+      🎮 Use WASD or Arrow Keys to move | Press E to open shop | Collect resources to earn credits!
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay"></div>
+  
+  <div id="shop">
+    <h2>🛒 Shop</h2>
+    <div class="shop-item" data-item="food">
+      <span class="shop-item-name">🍖 Food (+30 Hunger)</span>
+      <span class="shop-item-price">15 Credits</span>
+    </div>
+    <div class="shop-item" data-item="water">
+      <span class="shop-item-name">💧 Water (+35 Thirst)</span>
+      <span class="shop-item-price">12 Credits</span>
+    </div>
+    <div class="shop-item" data-item="medkit">
+      <span class="shop-item-name">🏥 Medkit (+40 Health)</span>
+      <span class="shop-item-price">25 Credits</span>
+    </div>
+    <div class="shop-item" data-item="fullRestore">
+      <span class="shop-item-name">✨ Full Restore (All Stats)</span>
+      <span class="shop-item-price">50 Credits</span>
+    </div>
+    <button id="closeShop">Close Shop</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
